@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>My 3D Ski Game</title>
+  <style>body { margin: 0; overflow: hidden; }</style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+</head>
+<body>
+<script>
+  // 1. Scene, Camera, Renderer
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xddeeff);
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 1000);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  // 2. Lighting
+  const light = new THREE.DirectionalLight(0xffffff, 1.2);
+  light.position.set(10, 20, 10);
+  scene.add(light);
+  scene.add(new THREE.AmbientLight(0x88aacc, 0.6));
+
+  // 3. Slope Terrain (Tilted white plane)
+  const slopeGeo = new THREE.PlaneGeometry(60, 300);
+  const slopeMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const slope = new THREE.Mesh(slopeGeo, slopeMat);
+  slope.rotation.x = -Math.PI / 3; // Tilt downhill
+  scene.add(slope);
+
+  // 4. Load your Skier GLB Model
+  let skier;
+  const loader = new THREE.GLTFLoader();
+  loader.load('freestyle_skier_character.glb', (gltf) => {
+    skier = gltf.scene;
+    skier.scale.set(1, 1, 1);
+    skier.position.set(0, 10, 0);
+    scene.add(skier);
+  });
+
+  // 5. Controls & Game Loop
+  let speed = 0.5;
+  let steer = 0;
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') steer = -0.3;
+    if (e.key === 'ArrowRight') steer = 0.3;
+  });
+  window.addEventListener('keyup', () => steer = 0);
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (skier) {
+      skier.position.z -= speed;
+      skier.position.y -= speed * 0.5; // sliding down slope
+      skier.position.x += steer;
+
+      // Camera follows skier
+      camera.position.set(skier.position.x, skier.position.y + 4, skier.position.z + 8);
+      camera.lookAt(skier.position);
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+</script>
+</body>
+</html>
